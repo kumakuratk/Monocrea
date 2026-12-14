@@ -5,12 +5,16 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.MismatchedInputException;
 
 public class ErrorMappers {
+
+  private static final String INVALID_BODY = "Body must be a JSON object";
 
   public record ErrorResponse(String error) {}
 
@@ -21,30 +25,30 @@ public class ErrorMappers {
 
   @ServerExceptionMapper
   public Response mismatchedJson(MismatchedInputException e) {
-    return badRequest("Body must be a JSON object");
+    return badRequest(INVALID_BODY);
   }
 
   @ServerExceptionMapper
   public Response invalidJson(JacksonException e) {
-    return badRequest("Body must be a JSON object");
+    return badRequest(INVALID_BODY);
   }
 
   @ServerExceptionMapper
   public Response webApplication(WebApplicationException e) {
     if (e.getCause() instanceof JacksonException) {
-      return badRequest("Body must be a JSON object");
+      return badRequest(INVALID_BODY);
     }
     return e.getResponse();
   }
 
   @ServerExceptionMapper
   public Response validation(ConstraintViolationException e) {
-    String message =
-        e.getConstraintViolations().stream()
-            .map(ConstraintViolation::getMessage)
-            .sorted()
-            .collect(Collectors.joining(", "));
-    return badRequest(message);
+    List<String> messages = new ArrayList<>();
+    for (ConstraintViolation<?> violation : e.getConstraintViolations()) {
+      messages.add(violation.getMessage());
+    }
+    Collections.sort(messages);
+    return badRequest(String.join(", ", messages));
   }
 
   private static Response badRequest(String message) {

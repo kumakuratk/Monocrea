@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL } from './env';
 
@@ -29,9 +30,11 @@ export class UserApi {
 	}
 
 	async cleanup() {
-		for (const id of this.created) {
-			await this.request.delete(`${API_URL}/users/${encodeURIComponent(id)}`);
-		}
+		await Promise.all(
+			[...this.created].map((id) =>
+				this.request.delete(`${API_URL}/users/${encodeURIComponent(id)}`)
+			)
+		);
 		this.created.clear();
 	}
 }
@@ -47,7 +50,7 @@ export async function waitForApp(page: Page) {
 }
 
 function uniqueToken(): string {
-	return `e2e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+	return `e2e${Date.now().toString(36)}${randomUUID().slice(0, 5)}`;
 }
 
 export const test = base.extend<{ users: UserApi; token: string }>({

@@ -3,7 +3,6 @@ package jp.co.monocrea.user;
 import io.quarkus.panache.common.Sort;
 import jakarta.ws.rs.core.MultivaluedMap;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -92,12 +91,13 @@ public final class UserSearchCriteria {
   }
 
   private void addIn(String field, String value) {
-    List<Object> values =
-        Arrays.stream(value.split(","))
-            .map(String::strip)
-            .map(v -> typedValue(field, v))
-            .filter(v -> v != null)
-            .toList();
+    List<Object> values = new ArrayList<>();
+    for (String part : value.split(",")) {
+      Object typed = typedValue(field, part.strip());
+      if (typed != null) {
+        values.add(typed);
+      }
+    }
     if (values.isEmpty()) {
       clauses.add("1 = 0");
       return;
@@ -132,13 +132,15 @@ public final class UserSearchCriteria {
   }
 
   static Sort parseSort(String sortParam) {
-    List<String> keys =
-        sortParam == null
-            ? List.of()
-            : Arrays.stream(sortParam.split(","))
-                .map(String::strip)
-                .filter(key -> FIELDS.contains(fieldOf(key)))
-                .toList();
+    List<String> keys = new ArrayList<>();
+    if (sortParam != null) {
+      for (String part : sortParam.split(",")) {
+        String key = part.strip();
+        if (FIELDS.contains(fieldOf(key))) {
+          keys.add(key);
+        }
+      }
+    }
 
     Sort sort = Sort.by("id");
     if (!keys.isEmpty()) {
